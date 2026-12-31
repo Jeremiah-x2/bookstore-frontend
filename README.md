@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# BookStore Frontend
+
+Modernized TypeScript **Next.js 14 (App Router)** storefront integrated with the PostgreSQL-backed [bookstore-backend](../bookstore-backend) REST API (`/api/v1/*`).
+
+> **Modernization Context:** Migrated from untyped JavaScript/JSX (`localStorage._id` auth tracking, client-side filtering, and mock card inputs) on branch `modernization/api-integration` to strict TypeScript, centralized typed API communication, cookie-backed session hydration, and full catalog/cart/order/admin workflows.
+
+---
+
+## Key Improvements
+
+- **Strict TypeScript:** Ported all App Router pages, components, and API contracts to strict TypeScript (`tsconfig.json`, `npm run typecheck`).
+- **Centralized API Client ([app/lib/api.ts](app/lib/api.ts)):** Typed `authApi`, `usersApi`, `booksApi`, `cartApi`, and `ordersApi` modules configured via `NEXT_PUBLIC_API_URL`, with `credentials: 'include'`, CSRF header forwarding, and uniform `ApiError` handling.
+- **Verified Session & Cart State ([app/providers/StoreProvider.tsx](app/providers/StoreProvider.tsx)):** Replaced `localStorage` identity checks and polling with `GET /api/v1/auth/me` and synchronized cart state (`GET /api/v1/cart`).
+- **Complete E-Commerce Flows:**
+  - Registration, login, logout, and protected profile view (`/user/[userId]`).
+  - Debounced server-side catalog search, genre & in-stock filtering, pagination (`/catalog`, `/catalog/categories/[category]`), and book detail view (`/catalog/[bookId]`).
+  - Cart item management and transactional order placement (`/checkout`, `/ordersuccessful`).
+  - Customer order history, order detail with immutable price snapshots, and pending-order cancellation (`/orders`, `/orders/[orderId]`).
+  - Role-gated Admin Dashboard (`/admin`) for catalog CRUD and order status management.
+- **Loading, Empty & Error States:** Consistent skeleton loaders, empty-state CTAs, and retryable error banners across routes.
+
+---
+
+## Screenshots
+
+![Storefront Home](docs/screenshots/home.png)
+![Catalog Search & Filters](docs/screenshots/catalog.png)
+![Order History](docs/screenshots/orders.png)
+
+---
 
 ## Getting Started
 
-First, run the development server:
+1. Ensure `bookstore-backend` is running and migrated (see [bookstore-backend/README.md](../bookstore-backend/README.md)).
+2. Configure environment variables:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env
+# Set NEXT_PUBLIC_API_URL (e.g. http://localhost:5000 or http://localhost:5050)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. Install dependencies and run locally:
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```bash
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+Open `http://localhost:3000`.
 
-## Learn More
+---
 
-To learn more about Next.js, take a look at the following resources:
+## Scripts & Verification
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run typecheck   # tsc --noEmit
+npm run lint        # next lint
+npm run build       # next build (standalone output)
+npm start           # next start
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+Automated CI verification runs on pushes and pull requests via [.github/workflows/ci.yml](.github/workflows/ci.yml).
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Docker
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+Built as a multi-stage standalone Next.js image via [Dockerfile](Dockerfile):
+
+```bash
+docker build --build-arg NEXT_PUBLIC_API_URL=http://localhost:5000 -t bookstore-frontend .
+docker run -p 3000:3000 bookstore-frontend
+```
